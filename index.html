@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulasi FSA Vacuum Cleaner</title>
+<style>
+:root{--ink:#0f172a;--mute:#64748b;--line:#e2e8f0}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;background:linear-gradient(180deg,#e0e7ff 0,#f1f5f9 340px) no-repeat,#f1f5f9}
+main{max-width:1060px;margin:0 auto;padding:18px 16px 44px}
+.hero{background:linear-gradient(120deg,#0f766e,#2563eb 55%,#7c3aed);color:#fff;border-radius:16px;padding:22px 24px;margin-bottom:18px;box-shadow:0 10px 26px rgba(37,99,235,.28)}
+.hero h1{font-size:1.65rem;margin:0 0 4px}
+.hero p{margin:0;opacity:.9}
+.grid{display:grid;grid-template-columns:310px 1fr;gap:16px}
+.right{display:grid;gap:16px;align-content:start}
+@media(max-width:820px){.grid{grid-template-columns:1fr}}
+.box{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;box-shadow:0 6px 18px rgba(15,23,42,.07)}
+h2{font-size:1rem;margin:0 0 12px;padding-left:10px;border-left:4px solid #2563eb}
+.badge{display:inline-block;font-size:1.2rem;font-weight:800;color:#fff;padding:5px 16px;border-radius:999px;background:#64748b;transition:background .3s;margin:0 0 8px}
+.led{width:12px;height:12px;border-radius:50%;display:inline-block;margin-right:7px;vertical-align:-1px;background:#94a3b8;box-shadow:0 0 0 3px rgba(148,163,184,.25)}
+.desc{color:var(--mute);margin:6px 0 10px;min-height:68px}
+.note{font-size:.78rem;color:var(--mute);margin:10px 0 0}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+button{font:inherit;padding:9px 11px;border:0;background:var(--c,#334155);color:#fff;border-radius:10px;cursor:pointer;text-align:left;font-weight:700;box-shadow:0 3px 0 rgba(0,0,0,.22);transition:transform .08s,filter .15s}
+button small{display:block;font-weight:400;font-size:.74rem;opacity:.9}
+button:not(:disabled):hover{filter:brightness(1.12)}
+button:not(:disabled):active{transform:translateY(3px);box-shadow:none}
+button:disabled{background:#e2e8f0;color:#94a3b8;cursor:not-allowed;box-shadow:none}
+button:focus-visible{outline:3px solid #0f172a;outline-offset:2px}
+.reset{margin-top:12px;width:100%;text-align:center;background:#0f172a}
+.demo{margin-top:12px;padding:10px 12px;border:1px dashed #d8b4fe;border-radius:12px;background:#faf5ff}
+.demo label{display:block;font-size:.8rem;margin-bottom:8px;color:#581c87}
+.demo button{width:100%}
+svg{width:100%;height:auto;display:block}
+.edge{fill:none;stroke:#cbd5e1;stroke-width:1.5}
+.lbl{font-size:11px;fill:#94a3b8;text-anchor:middle;paint-order:stroke;stroke:#fff;stroke-width:4px}
+.nt{font-size:13px;text-anchor:middle;font-weight:600}
+
+/* ===== Bar baterai & debu (panel) ===== */
+.bat{margin:10px 0 4px;padding:10px 12px;background:#f8fafc;border:1px solid var(--line);border-radius:12px}
+.bat-top{display:flex;justify-content:space-between;align-items:baseline;font-weight:700}
+.bat-top .pc{font-size:1.2rem}
+.rate{font-size:.78rem;font-weight:600;color:var(--mute)}
+.track{height:18px;background:#e2e8f0;border-radius:999px;overflow:hidden;border:1px solid #cbd5e1;margin-top:6px}
+.track>div{height:100%;width:0;background-color:#22c55e;transition:background-color .3s}
+.track.charging>#fill{background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.4) 0 8px,transparent 8px 16px);background-size:22px 22px;animation:stripe .6s linear infinite}
+.track.emptying>#dfill{background-image:repeating-linear-gradient(-45deg,rgba(255,255,255,.4) 0 8px,transparent 8px 16px);background-size:22px 22px;animation:stripe .5s linear infinite}
+@keyframes stripe{to{background-position:22px 0}}
+
+.low2{display:grid;grid-template-columns:1fr 1.2fr;gap:16px;margin-top:16px}
+@media(max-width:820px){.low2{grid-template-columns:1fr}}
+#log{list-style:none;margin:0;padding:0;max-height:240px;overflow:auto;font-family:ui-monospace,Consolas,monospace;font-size:.8rem}
+#log li{padding:5px 8px;margin-bottom:4px;border-left:4px solid #94a3b8;background:#f8fafc;border-radius:0 6px 6px 0}
+#log li.bad{color:#b91c1c;background:#fef2f2;border-color:#dc2626}
+.tblw{overflow-x:auto}
+table{border-collapse:collapse;font-size:.78rem;width:100%}
+th,td{border:1px solid var(--line);padding:5px 7px;text-align:center;white-space:nowrap}
+thead th{background:#1e293b;color:#fff}
+tbody th{background:#f1f5f9;text-align:left}
+tbody tr.now th{color:#fff}
+td.cur{background:#dbeafe;font-weight:700}
+td.dash{color:#cbd5e1}
+
+/* ===== Ilustrasi mesin ===== */
+#vac{border-radius:12px;border:1px solid var(--line)}
+.vb{fill:url(#bodyg);stroke:#0f172a;stroke-width:3}
+.vbin{fill:#e0f2fe;stroke:#0f172a;stroke-width:3}
+.vwheel{fill:#334155;stroke:#0f172a;stroke-width:3}
+.vscr{fill:#0f172a;stroke:#0f172a;stroke-width:2}
+.vtxt{font-size:10px;font-weight:800;text-anchor:middle;fill:#4ade80}
+.hose{fill:none;stroke:#475569;stroke-width:9;stroke-linecap:round;transition:stroke .3s}
+.wand{stroke:#94a3b8;stroke-width:5;stroke-linecap:round}
+.head{fill:#f97316;stroke:#0f172a;stroke-width:2}
+.air{fill:none;stroke:#38bdf8;stroke-width:3;stroke-dasharray:4 12;stroke-linecap:round;opacity:0}
+.p{fill:#a16207}
+#dust{fill:#a16207;transform-box:fill-box;transform-origin:50% 100%;transition:transform .2s linear}
+#tfill{fill:#a16207;transform-box:fill-box;transform-origin:50% 100%;transition:transform .3s linear}
+.batt{fill:#fff;stroke:#0f172a;stroke-width:2}
+#bl{fill:#22c55e}
+.cable,.bolt,.warn,#stuck,.toss{opacity:0}
+.bolt{fill:#facc15;stroke:#0f172a;stroke-width:1.5}
+#obj{opacity:0}
+@keyframes flow{to{stroke-dashoffset:-16}}
+@keyframes suck{0%{transform:translate(0,0);opacity:1}100%{transform:translate(28px,-2px);opacity:0}}
+@keyframes shake{0%,100%{transform:translateY(0)}50%{transform:translateY(-1.5px)}}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
+@keyframes toss{0%{transform:translate(0,0);opacity:1}50%{transform:translate(55px,-34px);opacity:1}100%{transform:translate(107px,8px);opacity:.9}}
+@keyframes eject{0%{transform:translate(0,0) rotate(0);opacity:1}100%{transform:translate(-34px,-62px) rotate(-140deg);opacity:0}}
+@keyframes wobble{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg)}}
+.st-OFF .body{filter:saturate(.35) brightness(.95)}
+.st-CLEAN_LOW .body{animation:shake .25s linear infinite}
+.st-CLEAN_TURBO .body{animation:shake .1s linear infinite}
+.st-CLEAN_LOW .air,.st-CLEAN_TURBO .air{opacity:1;animation:flow .9s linear infinite}
+.st-CLEAN_TURBO .air{animation-duration:.3s;stroke-width:4;stroke:#a78bfa}
+.st-CLEAN_LOW .p{animation:suck 1.2s linear infinite}
+.st-CLEAN_TURBO .p{animation:suck .45s linear infinite}
+.st-BIN_FULL .vbin{stroke:#dc2626;animation:blink 1s infinite}
+.st-BIN_FULL .warn,.st-LOW_BATT .warn,.st-CLOGGED .warn{opacity:1;animation:blink 1s infinite}
+.st-LOW_BATT #bl{animation:blink 1s infinite}
+.st-CHARGING .cable{opacity:1}
+.st-CHARGING .bolt{opacity:1;animation:blink 1s infinite}
+.st-CLOGGED .hose{stroke:#a21caf}
+.st-CLOGGED #stuck{opacity:1}
+.st-CLOGGED #stuck>g{transform-box:fill-box;transform-origin:50% 50%;animation:wobble .4s ease-in-out infinite}
+.rem #stuck{animation:eject .8s ease-in forwards}
+.rem #stuck>g{animation:none}
+.emp .vbin{stroke:#65a30d}
+.emp .toss{animation:toss .7s ease-in infinite}
+@media(prefers-reduced-motion:reduce){.stage *,.track *{animation:none!important}}
+</style>
+</head>
+<body>
+<main>
+<header class="hero">
+  <h1>Simulasi FSA: Vacuum Cleaner</h1>
+  <p>Baterai berkurang dan tabung debu terisi otomatis saat menyedot. Hati-hati, kadang ada benda asing yang ikut tersedot.</p>
+</header>
+
+<div class="grid">
+  <section class="box">
+    <h2>Status mesin</h2>
+    <p class="badge" id="sname">OFF</p>
+    <div><span class="led" id="led"></span><span id="mode">Mesin mati</span></div>
+    <p class="desc" id="sdesc"></p>
+
+    <div class="bat">
+      <div class="bat-top"><span>Baterai</span><span class="pc" id="bpct">80%</span></div>
+      <div class="track" id="track"><div id="fill"></div></div>
+      <div class="rate" id="brate">Stabil</div>
+    </div>
+    <div class="bat">
+      <div class="bat-top"><span>Tabung debu</span><span class="pc" id="dpct">10%</span></div>
+      <div class="track" id="dtrack"><div id="dfill"></div></div>
+      <div class="rate" id="drate">Stabil</div>
+    </div>
+
+    <h2 style="margin-top:14px">Input (event)</h2>
+    <div class="btns" id="btns"></div>
+    <p class="note">Event bertanda * tidak ada tombolnya karena terjadi otomatis: FULL (debu penuh), LOWBAT (baterai ≤ 5%), BLOCK (benda asing tersedot), dan DONE (baterai penuh).</p>
+
+    <div class="demo">
+      <label><input type="checkbox" id="auto" checked> Benda asing muncul acak saat menyedot</label>
+      <button id="drop" style="--c:#a21caf">Jatuhkan benda asing<small>Uji coba, hanya saat menyedot</small></button>
+    </div>
+    <button class="reset" id="reset">Reset ke OFF</button>
+  </section>
+
+  <div class="right">
+    <section class="box">
+      <h2>Ilustrasi mesin</h2>
+      <svg id="vac" class="stage st-OFF" viewBox="0 0 380 200" role="img" aria-label="Ilustrasi mesin vacuum cleaner">
+        <defs>
+          <linearGradient id="wallg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e0f2fe"/><stop offset="1" stop-color="#fef9c3"/></linearGradient>
+          <linearGradient id="bodyg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2dd4bf"/><stop offset="1" stop-color="#0d9488"/></linearGradient>
+        </defs>
+        <rect width="380" height="190" fill="url(#wallg)"/>
+        <rect x="0" y="190" width="380" height="10" fill="#c9a26b"/>
+        <rect x="20" y="14" width="70" height="58" rx="4" fill="#bae6fd" stroke="#94a3b8" stroke-width="3"/>
+        <line x1="55" y1="14" x2="55" y2="72" stroke="#94a3b8" stroke-width="3"/>
+        <line x1="20" y1="43" x2="90" y2="43" stroke="#94a3b8" stroke-width="3"/>
+        <rect x="150" y="186" width="130" height="4" rx="2" fill="#f472b6" opacity=".6"/>
+
+        <!-- tong sampah -->
+        <rect x="336" y="46" width="36" height="46" rx="4" fill="#fff" stroke="#0f172a" stroke-width="2.5"/>
+        <rect id="tfill" x="339" y="62" width="30" height="27"/>
+        <rect x="333" y="40" width="42" height="7" rx="3" fill="#475569" stroke="#0f172a" stroke-width="2"/>
+
+        <!-- stop kontak + kabel charger -->
+        <rect x="356" y="118" width="18" height="40" rx="4" fill="#fff" stroke="#0f172a" stroke-width="2"/>
+        <circle cx="365" cy="132" r="2" fill="#0f172a"/><circle cx="365" cy="144" r="2" fill="#0f172a"/>
+        <g class="cable">
+          <path d="M318 138 L346 138" stroke="#0f172a" stroke-width="4" stroke-linecap="round"/>
+          <rect x="344" y="131" width="12" height="14" rx="2" fill="#0f172a"/>
+        </g>
+
+        <!-- debu di lantai -->
+        <circle class="p" cx="8" cy="186" r="2.5" style="animation-delay:0s"/>
+        <circle class="p" cx="16" cy="188" r="2.5" style="animation-delay:.2s"/>
+        <circle class="p" cx="24" cy="185" r="2.5" style="animation-delay:.4s"/>
+        <circle class="p" cx="12" cy="184" r="2" style="animation-delay:.6s"/>
+        <circle class="p" cx="30" cy="187" r="2" style="animation-delay:.8s"/>
+        <circle class="p" cx="20" cy="189" r="2" style="animation-delay:1s"/>
+
+        <!-- benda asing di lantai (bergerak ke kepala sedot) -->
+        <g id="obj">
+          <rect x="6" y="175" width="22" height="12" rx="4" fill="#ef4444" stroke="#0f172a" stroke-width="2"/>
+          <rect x="11" y="175" width="5" height="12" fill="#fff"/>
+        </g>
+
+        <!-- selang, pipa, kepala sedot -->
+        <path class="hose" d="M100 158 C130 148 138 125 170 125"/>
+        <path class="air" d="M100 158 C130 148 138 125 170 125"/>
+        <line class="wand" x1="100" y1="158" x2="68" y2="180"/>
+        <rect class="head" x="36" y="177" width="64" height="13" rx="5"/>
+
+        <!-- benda asing nyangkut di selang -->
+        <g id="stuck"><g><g transform="translate(134 138) rotate(-30)">
+          <rect x="-12" y="-7" width="24" height="14" rx="4" fill="#ef4444" stroke="#0f172a" stroke-width="2"/>
+          <rect x="-7" y="-7" width="5" height="14" fill="#fff"/>
+        </g></g></g>
+
+        <!-- bodi mesin -->
+        <g class="body">
+          <rect class="vbin" x="200" y="52" width="90" height="40" rx="8"/>
+          <rect id="dust" x="204" y="56" width="82" height="34"/>
+          <rect x="196" y="44" width="98" height="9" rx="4" fill="#0f172a"/>
+          <rect class="vb" x="170" y="90" width="150" height="80" rx="24"/>
+          <rect class="vscr" x="184" y="101" width="76" height="24" rx="4"/>
+          <text id="scr" class="vtxt" x="222" y="117">OFF</text>
+          <circle id="led2" cx="282" cy="113" r="7" fill="#94a3b8" stroke="#0f172a" stroke-width="2"/>
+          <circle cx="303" cy="113" r="6" fill="#fde047" stroke="#0f172a" stroke-width="2"/>
+          <text id="pct" x="204" y="136" style="font-size:10px;font-weight:800;fill:#fff;text-anchor:middle">80%</text>
+          <rect class="batt" x="186" y="140" width="36" height="16" rx="3"/>
+          <rect x="222" y="144" width="3" height="8" fill="#0f172a"/>
+          <rect id="bl" x="188" y="142" width="26" height="12" rx="1"/>
+          <circle class="vwheel" cx="205" cy="176" r="14"/><circle cx="205" cy="176" r="5" fill="#f97316"/>
+          <circle class="vwheel" cx="285" cy="176" r="14"/><circle cx="285" cy="176" r="5" fill="#f97316"/>
+        </g>
+
+        <!-- sampah terlempar saat dikosongkan -->
+        <circle class="toss" cx="245" cy="44" r="3.5" fill="#a16207" style="animation-delay:0s"/>
+        <circle class="toss" cx="238" cy="46" r="3" fill="#78350f" style="animation-delay:.14s"/>
+        <circle class="toss" cx="252" cy="46" r="3" fill="#a16207" style="animation-delay:.28s"/>
+        <circle class="toss" cx="244" cy="48" r="2.5" fill="#78350f" style="animation-delay:.42s"/>
+        <circle class="toss" cx="249" cy="44" r="3" fill="#a16207" style="animation-delay:.56s"/>
+
+        <g class="warn">
+          <path d="M120 70 L137 100 L103 100 Z" fill="#facc15" stroke="#0f172a" stroke-width="2" stroke-linejoin="round"/>
+          <text x="120" y="96" class="vtxt" style="font-size:16px;fill:#0f172a">!</text>
+        </g>
+        <path class="bolt" d="M240 134 L232 150 L238 150 L234 164 L246 146 L240 146 Z"/>
+      </svg>
+    </section>
+
+    <section class="box">
+      <h2>Diagram state</h2>
+      <svg id="svg" viewBox="0 0 760 500" role="img" aria-label="Diagram state vacuum cleaner"></svg>
+      <p class="note">Label bertanda * adalah transisi otomatis.</p>
+    </section>
+  </div>
+</div>
+
+<div class="low2">
+  <section class="box"><h2>Log transisi</h2><ul id="log"></ul></section>
+  <section class="box"><h2>Tabel transisi δ(state, input)</h2><div class="tblw"><table id="tbl"></table></div></section>
+</div>
+</main>
+
+<script>
+// ===== Definisi FSA: M = (Q, Σ, δ, q0, F) =====
+const STATES = {
+  OFF:{label:"OFF",x:90,y:60,c:"#64748b",lc:"#94a3b8",desc:"Mesin mati. Layar padam, hanya bisa dinyalakan.",mode:"Mesin mati",scr:"OFF"},
+  IDLE:{label:"IDLE",x:90,y:230,c:"#16a34a",lc:"#4ade80",desc:"Mesin menyala dan siap, belum menyedot. Baterai dan tabung debu tidak berubah.",mode:"Siaga",scr:"SIAGA"},
+  CHARGING:{label:"CHARGING",x:90,y:440,c:"#d97706",lc:"#fbbf24",desc:"Kabel tercolok, baterai terisi sekitar 10% per detik. Berhenti otomatis saat penuh.",mode:"Mengisi baterai",scr:"CHARGING"},
+  CLEAN_LOW:{label:"CLEAN_LOW",x:370,y:130,c:"#2563eb",lc:"#60a5fa",desc:"Menyedot daya normal. Baterai turun 3% per detik, tabung debu naik 4% per detik.",mode:"Menyedot: normal",scr:"NORMAL"},
+  CLEAN_TURBO:{label:"CLEAN_TURBO",x:655,y:130,c:"#7c3aed",lc:"#c4b5fd",desc:"Menyedot daya penuh. Baterai turun 8% per detik, tabung debu naik 9% per detik.",mode:"Menyedot: turbo",scr:"TURBO"},
+  BIN_FULL:{label:"BIN_FULL",x:290,y:320,c:"#dc2626",lc:"#f87171",desc:"Tabung debu penuh, motor berhenti otomatis. Tekan EMPTY untuk membuang isinya.",mode:"Error: debu penuh",scr:"DEBU PENUH"},
+  CLOGGED:{label:"CLOGGED",x:490,y:320,c:"#a21caf",lc:"#f0abfc",desc:"Benda asing tersedot dan menyumbat selang, motor berhenti otomatis. Tekan REMOVE untuk mengeluarkannya.",mode:"Error: tersumbat",scr:"TERSUMBAT"},
+  LOW_BATT:{label:"LOW_BATT",x:680,y:320,c:"#e11d48",lc:"#fb7185",desc:"Baterai habis, motor berhenti otomatis. Colok charger.",mode:"Error: baterai lemah",scr:"BATERAI"}
+};
+// auto:true = terjadi otomatis, tidak ada tombolnya
+const EVENTS = {
+  ON:{t:"Tekan power",c:"#16a34a"},OFF:{t:"Matikan",c:"#dc2626"},
+  START:{t:"Mulai sedot",c:"#2563eb"},STOP:{t:"Berhenti",c:"#ea580c"},
+  TURBO:{t:"Mode turbo",c:"#7c3aed"},NORMAL:{t:"Mode normal",c:"#0891b2"},
+  FULL:{t:"Debu penuh",c:"#b45309",auto:true},EMPTY:{t:"Kosongkan debu",c:"#65a30d"},
+  LOWBAT:{t:"Baterai lemah",c:"#e11d48",auto:true},CHARGE:{t:"Colok charger",c:"#d97706"},
+  DONE:{t:"Baterai penuh",c:"#059669",auto:true},
+  BLOCK:{t:"Benda tersedot",c:"#a21caf",auto:true},REMOVE:{t:"Keluarkan benda",c:"#db2777"}
+};
+const T = { // delta: state -> {event: state berikutnya}
+  OFF:{ON:"IDLE"},
+  IDLE:{START:"CLEAN_LOW",OFF:"OFF",CHARGE:"CHARGING"},
+  CLEAN_LOW:{TURBO:"CLEAN_TURBO",STOP:"IDLE",FULL:"BIN_FULL",LOWBAT:"LOW_BATT",BLOCK:"CLOGGED"},
+  CLEAN_TURBO:{NORMAL:"CLEAN_LOW",STOP:"IDLE",FULL:"BIN_FULL",LOWBAT:"LOW_BATT",BLOCK:"CLOGGED"},
+  BIN_FULL:{EMPTY:"IDLE"},
+  CLOGGED:{REMOVE:"IDLE"},
+  LOW_BATT:{CHARGE:"CHARGING"},
+  CHARGING:{DONE:"IDLE"}
+};
+
+// ===== Parameter simulasi (persen per detik) =====
+const START_BATT=80, START_DUST=10, LOW=5;
+const RATE={CLEAN_LOW:-3,CLEAN_TURBO:-8,CHARGING:10};   // baterai
+const DUST_RATE={CLEAN_LOW:4,CLEAN_TURBO:9};            // tabung debu
+let cur="OFF", batt=START_BATT, dust=START_DUST, trash=0;
+let busy=false, emptying=false, removing=false, objPending=false, objTimer=null;
+
+// ===== UI =====
+const $=id=>document.getElementById(id), NS="http://www.w3.org/2000/svg";
+const el=(n,a={},t)=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);if(t)e.textContent=t;return e;};
+const W=104,H=44, isClean=()=>cur.startsWith("CLEAN");
+
+function drawDiagram(){
+  const svg=$("svg"); svg.innerHTML="";
+  const defs=el("defs");
+  const mk=(id,c)=>{
+    const m=el("marker",{id,viewBox:"0 0 10 10",refX:"9",refY:"5",markerWidth:"7",markerHeight:"7",orient:"auto-start-reverse"});
+    m.appendChild(el("path",{d:"M0 0L10 5L0 10z",fill:c}));defs.appendChild(m);
+  };
+  mk("m0","#cbd5e1");mk("ms","#2563eb");
+  for(const e in EVENTS)mk("m"+e,EVENTS[e].c);
+  svg.appendChild(defs);
+
+  for(const a in T)for(const ev in T[a]){
+    const b=T[a][ev],A=STATES[a],B=STATES[b],can=a===cur,col=EVENTS[ev].c;
+    let dx=B.x-A.x,dy=B.y-A.y;
+    const trim=Math.min(W/2/Math.abs(dx||1e-6),H/2/Math.abs(dy||1e-6))+0.02;
+    const x1=A.x+dx*trim,y1=A.y+dy*trim,x2=B.x-dx*trim,y2=B.y-dy*trim;
+    const rev=T[b]&&Object.values(T[b]).includes(a);
+    const len=Math.hypot(dx,dy),off=rev?26:14;
+    const mx=(x1+x2)/2-dy/len*off,my=(y1+y2)/2+dx/len*off;
+    const p=el("path",{d:`M${x1} ${y1}Q${mx} ${my} ${x2} ${y2}`,class:"edge","marker-end":`url(#${can?"m"+ev:"m0"})`});
+    if(can){p.style.stroke=col;p.style.strokeWidth="3";}
+    svg.appendChild(p);
+    const lx=.25*x1+.5*mx+.25*x2,ly=.25*y1+.5*my+.25*y2;
+    const l=el("text",{x:lx,y:ly+3,class:"lbl"},ev+(EVENTS[ev].auto?"*":""));
+    if(can){l.style.fill=col;l.style.fontWeight="800";l.style.fontSize="12px";}
+    svg.appendChild(l);
+  }
+  for(const k in STATES){
+    const s=STATES[k],on=k===cur,g=el("g");
+    if(on)g.appendChild(el("rect",{x:s.x-W/2-6,y:s.y-H/2-6,width:W+12,height:H+12,rx:14,fill:s.c,opacity:.2}));
+    g.appendChild(el("rect",{x:s.x-W/2,y:s.y-H/2,width:W,height:H,rx:9,fill:on?s.c:"#fff",stroke:s.c,"stroke-width":on?3:2}));
+    if(k==="OFF")g.appendChild(el("rect",{x:s.x-W/2-5,y:s.y-H/2-5,width:W+10,height:H+10,rx:12,fill:"none",stroke:s.c,"stroke-width":1}));
+    const t=el("text",{x:s.x,y:s.y+4,class:"nt"},s.label);
+    t.style.fill=on?"#fff":"#0f172a";
+    g.appendChild(t);
+    svg.appendChild(g);
+  }
+  svg.appendChild(el("path",{d:"M10 20L36 42",class:"edge","marker-end":"url(#ms)",style:"stroke:#2563eb;stroke-width:3"}));
+  svg.appendChild(el("text",{x:30,y:14,class:"lbl"},"start"));
+}
+
+function drawTable(){
+  const evs=Object.keys(EVENTS),t=$("tbl");
+  let h="<thead><tr><th>State</th>"+evs.map(e=>`<th>${e}${EVENTS[e].auto?"*":""}</th>`).join("")+"</tr></thead><tbody>";
+  for(const s in STATES){
+    const now=s===cur;
+    h+=`<tr class="${now?"now":""}"><th${now?` style="background:${STATES[s].c}"`:""}>${s}</th>`+evs.map(e=>{
+      const n=T[s][e];
+      return n?`<td class="${now?"cur":""}" style="color:${STATES[n].c}">${n}</td>`:`<td class="dash">–</td>`;
+    }).join("")+"</tr>";
+  }
+  t.innerHTML=h+"</tbody>";
+}
+
+function drawButtons(){
+  const b=$("btns");b.innerHTML="";
+  for(const e in EVENTS){
+    if(EVENTS[e].auto)continue;
+    const btn=document.createElement("button");
+    btn.style.setProperty("--c",EVENTS[e].c);
+    btn.dataset.e=e;
+    btn.innerHTML=`${e}<small>${EVENTS[e].t}</small>`;
+    btn.disabled=busy||!(e in T[cur]);
+    btn.onclick=()=>press(e);
+    b.appendChild(btn);
+  }
+  refreshStart();refreshDrop();
+}
+
+function refreshStart(){
+  const btn=document.querySelector('button[data-e="START"]');
+  if(!btn)return;
+  const inState="START" in T[cur], weak=batt<=LOW;
+  btn.disabled=busy||!inState||weak;
+  btn.querySelector("small").textContent=(inState&&weak)?"Baterai terlalu lemah":EVENTS.START.t;
+}
+function refreshDrop(){$("drop").disabled=busy||objPending||!isClean();}
+
+const battColor=p=>p>50?"#22c55e":p>20?"#f59e0b":"#ef4444";
+const dustColor=p=>p<60?"#a16207":p<85?"#ea580c":"#dc2626";
+
+function updateBattery(){
+  const p=Math.round(batt),col=battColor(batt),r=RATE[cur]||0;
+  $("bpct").textContent=p+"%";$("pct").textContent=p+"%";
+  $("fill").style.width=batt+"%";$("fill").style.backgroundColor=col;
+  $("track").className="track"+(cur==="CHARGING"?" charging":"");
+  $("bl").setAttribute("width",26*batt/100);$("bl").style.fill=col;
+  $("brate").textContent=r<0?`Berkurang ${-r}% per detik`:r>0?`Mengisi +${r}% per detik`:"Stabil";
+  refreshStart();
+}
+function updateDust(){
+  const p=Math.round(dust),r=DUST_RATE[cur]||0;
+  $("dpct").textContent=p+"%";
+  $("dfill").style.width=dust+"%";$("dfill").style.backgroundColor=dustColor(dust);
+  $("dtrack").className="track"+(emptying?" emptying":"");
+  $("dust").style.transform=`scaleY(${Math.max(dust,0.5)/100})`;
+  $("tfill").style.transform=`scaleY(${Math.max(trash,0.02)})`;
+  $("drate").textContent=emptying?"Sedang dikosongkan...":r>0?`Bertambah +${r}% per detik`:"Stabil";
+}
+
+function drawMachine(s){
+  $("vac").setAttribute("class","stage st-"+cur+(emptying?" emp":"")+(removing?" rem":""));
+  $("scr").textContent=emptying?"KOSONGKAN":removing?"MENGELUARKAN":s.scr;
+  $("scr").style.fill=s.lc;
+  $("led2").style.fill=s.c;
+  $("led2").style.filter=cur==="OFF"?"none":`drop-shadow(0 0 4px ${s.c})`;
+}
+
+function render(){
+  const s=STATES[cur];
+  if(!isClean())cancelObj();
+  $("sname").textContent=s.label;$("sname").style.background=s.c;
+  $("sdesc").textContent=s.desc;
+  $("mode").textContent=s.mode;
+  $("led").style.background=s.c;$("led").style.boxShadow=`0 0 0 3px ${s.c}33`;
+  drawMachine(s);drawDiagram();drawTable();drawButtons();updateBattery();updateDust();
+}
+
+function log(msg,bad,color){
+  const li=document.createElement("li");li.textContent=msg;
+  if(bad)li.className="bad";else if(color)li.style.borderColor=color;
+  $("log").prepend(li);
+}
+
+function fire(e,auto){
+  const next=T[cur][e];
+  if(!next){log(`δ(${cur}, ${e}) tidak terdefinisi, input ditolak`,true);return;}
+  log(`δ(${cur}, ${e}) = ${next}`+(auto?" [otomatis]":""),false,EVENTS[e].c);
+  cur=next;render();
+}
+
+// Tombol yang butuh animasi dulu sebelum pindah state
+function press(e){
+  if(e==="EMPTY"){
+    busy=true;emptying=true;
+    log("Mengosongkan tabung debu...",false,EVENTS.EMPTY.c);
+    drawMachine(STATES[cur]);drawButtons();updateDust();return;
+  }
+  if(e==="REMOVE"){
+    busy=true;removing=true;
+    log("Mengeluarkan benda asing dari selang...",false,EVENTS.REMOVE.c);
+    drawMachine(STATES[cur]);drawButtons();
+    setTimeout(()=>{removing=false;busy=false;fire("REMOVE");},800);
+    return;
+  }
+  fire(e);
+}
+
+// ===== Benda asing =====
+function spawnObj(){
+  if(objPending||!isClean()||busy)return;
+  objPending=true;
+  const o=$("obj");
+  o.style.transition="none";o.style.transform="translateX(0)";o.style.opacity=1;
+  o.getBoundingClientRect();
+  o.style.transition="transform 1.1s ease-in";o.style.transform="translateX(56px)";
+  log("Ada benda asing di lantai, mendekati kepala sedot...",false,"#a21caf");
+  refreshDrop();
+  objTimer=setTimeout(()=>{
+    objPending=false;o.style.opacity=0;
+    if(isClean())fire("BLOCK",true);
+  },1150);
+}
+function cancelObj(){
+  if(!objPending)return;
+  clearTimeout(objTimer);objPending=false;$("obj").style.opacity=0;refreshDrop();
+}
+$("drop").onclick=spawnObj;
+
+// ===== Simulasi: update tiap 0,2 detik =====
+setInterval(()=>{
+  if(emptying){
+    const d=Math.min(dust,20);
+    dust-=d;trash=Math.min(1,trash+d/200);
+    updateDust();
+    if(dust<=0){dust=0;emptying=false;busy=false;updateDust();fire("EMPTY");}
+    return;
+  }
+  const br=RATE[cur]||0, dr=DUST_RATE[cur]||0;
+  if(!br&&!dr)return;
+  batt=Math.min(100,Math.max(0,batt+br*0.2));
+  dust=Math.min(100,dust+dr*0.2);
+  updateBattery();updateDust();
+  if(isClean()){
+    if(dust>=100)fire("FULL",true);
+    else if(batt<=LOW)fire("LOWBAT",true);
+    else if($("auto").checked&&!objPending&&Math.random()<(cur==="CLEAN_TURBO"?0.014:0.008))spawnObj();
+  }else if(cur==="CHARGING"&&batt>=100)fire("DONE",true);
+},200);
+
+$("reset").onclick=()=>{
+  cancelObj();
+  cur="OFF";batt=START_BATT;dust=START_DUST;trash=0;
+  busy=false;emptying=false;removing=false;
+  $("log").innerHTML="";log(`Reset: state awal OFF, baterai ${START_BATT}%, tabung debu ${START_DUST}%`);render();
+};
+log(`State awal: OFF, baterai ${START_BATT}%, tabung debu ${START_DUST}%`);render();
+</script>
+<script src="floor.js"></script>
+</body>
+</html>
